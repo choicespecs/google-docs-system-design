@@ -1,5 +1,6 @@
 ---
 import AppShell from "../layouts/AppShell.astro";
+import { withBase } from "../lib/url";
 ---
 
 <AppShell title="Requirements" description="Functional requirements, non-functional requirements, and data flow for designing Google Docs.">
@@ -69,6 +70,44 @@ import AppShell from "../layouts/AppShell.astro";
       <li>The operation is broadcast to every other open client for that document via the real-time sync layer.</li>
       <li>Collaborators apply the operation locally, and their view converges to the same document state.</li>
     </ol>
+
+    <h2>High-Level Design</h2>
+    <p>
+      With requirements set, sketch the minimal set of components that
+      satisfy them, wired directly to the endpoints above — not a generic
+      "backend" box.
+    </p>
+    <pre><code>Client ⇄ WebSocket ⇄ Sync Server ⇄ Pub/Sub topic(doc_id) ⇄ Sequencer ──▶ Op Log / Snapshots
+                                                                 │
+                                                          Permission Service (gate)</code></pre>
+
+    <h3>1. Concurrent Editing — <code>POST /docs/{"{"}doc_id{"}"}/ops</code></h3>
+    <p>
+      A client's local operation is sent to the Sync Server, which
+      forwards it to that document's Sequencer after checking the
+      Permission Service. The Sequencer transforms the operation against
+      anything concurrent, appends it to the Op Log, and publishes it to
+      the document's Pub/Sub topic — fanning it out over WebSocket to
+      every other client with that document open.{" "}
+      <a href={withBase("/subsystems/editing-model")} class="jump">Editing Model →</a>{" "}
+      <a href={withBase("/subsystems/real-time-sync")} class="jump">Real-Time Sync →</a>
+    </p>
+
+    <h3>2. Opening a Document — <code>GET /docs/{"{"}doc_id{"}"}</code></h3>
+    <p>
+      Document Storage loads the nearest snapshot and replays the short
+      tail of operations since it, returning current content; the client
+      then opens a WebSocket to receive live updates going forward.{" "}
+      <a href={withBase("/subsystems/document-storage")} class="jump">Document Storage →</a>
+    </p>
+
+    <h3>3. Sharing a Document — <code>POST /docs/{"{"}doc_id{"}"}/permissions</code></h3>
+    <p>
+      The Permission Service writes an ACL row for a user, link, or
+      domain; every subsequent op, connection, or comment call is checked
+      against a cached version of this ACL on the hot path.{" "}
+      <a href={withBase("/subsystems/sharing-permissions")} class="jump">Sharing, Permissions & Access Control →</a>
+    </p>
   </div>
 </AppShell>
 
@@ -130,5 +169,15 @@ import AppShell from "../layouts/AppShell.astro";
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .prose .jump {
+    color: var(--color-accent-mint);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .prose .jump:hover {
+    text-decoration: underline;
   }
 </style>
