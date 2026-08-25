@@ -1,4 +1,5 @@
 ---
+navLabel: "Sharing & Permissions"
 title: Sharing, Permissions & Access Control
 teaser: How does sharing a document with a specific person, a link, or an entire organization turn into an enforceable, fast permission check on every single edit?
 category: auxiliary

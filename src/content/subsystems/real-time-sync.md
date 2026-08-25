@@ -1,4 +1,5 @@
 ---
+navLabel: "Real-Time Sync"
 title: Real-Time Sync — Broadcasting Edits to Every Open Client
 teaser: How does one user's keystroke reach every other open tab within milliseconds, in the right order, without the server holding open connections becoming the bottleneck?
 category: data-flow

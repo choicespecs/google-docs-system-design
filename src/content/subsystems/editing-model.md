@@ -1,4 +1,5 @@
 ---
+navLabel: "Editing Model"
 title: Editing Model — Operational Transformation vs. CRDTs
 teaser: How do you let two people type into the same paragraph at the same moment and have both edits survive, with every client converging on identical text?
 category: data-flow

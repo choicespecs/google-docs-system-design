@@ -1,4 +1,5 @@
 ---
+navLabel: "Presence"
 title: Presence & Live Collaboration — Cursors, Selections & Who's Here
 teaser: How do you show ten people each other's live cursor and selection in the same document without that constant, throwaway traffic competing with the actual edits that must never be lost?
 category: scaling

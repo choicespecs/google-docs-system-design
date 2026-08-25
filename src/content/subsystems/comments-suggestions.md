@@ -1,4 +1,5 @@
 ---
+navLabel: "Comments & Suggestions"
 title: Comments & Suggested Edits
 teaser: How does a comment or a suggested edit stay correctly anchored to a specific piece of text even as the document keeps changing underneath it?
 category: auxiliary

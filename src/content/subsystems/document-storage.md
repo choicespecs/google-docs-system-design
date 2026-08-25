@@ -1,4 +1,5 @@
 ---
+navLabel: "Document Storage"
 title: Document Storage — Op Log, Snapshots & the Source of Truth
 teaser: An ever-growing stream of tiny edits is a terrible thing to store forever and a terrible thing to reload from — how do you persist a document so both loading and history stay fast?
 category: scaling
