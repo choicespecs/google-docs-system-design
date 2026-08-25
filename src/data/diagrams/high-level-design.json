@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    { "id": "client", "label": "Client", "x": 90, "y": 110, "description": "Sends local operations and renders whatever the sync server tells it, over a single persistent connection." },
+    { "id": "syncserver", "label": "Sync Server", "x": 340, "y": 110, "description": "Holds each client's WebSocket connection and forwards operations to the right document's sequencer." },
+    { "id": "pubsub", "label": "Pub/Sub Topic (doc_id)", "x": 600, "y": 110, "description": "Fans an accepted operation out to every sync server node with a live subscriber for that document." },
+    { "id": "sequencer", "label": "Sequencer", "x": 860, "y": 110, "description": "The single ordered authority per document — transforms concurrent operations and assigns each one a revision." },
+    { "id": "oplog", "label": "Op Log / Snapshots", "x": 1100, "y": 110, "description": "Durable, replayable history of every accepted operation, periodically compacted into snapshots." },
+    { "id": "permission", "label": "Permission Service", "x": 860, "y": 230, "description": "Gates every operation, connection, and comment against a cached ACL before the sequencer processes it." }
+  ],
+  "edges": [
+    { "from": "client", "to": "syncserver" },
+    { "from": "syncserver", "to": "pubsub" },
+    { "from": "pubsub", "to": "sequencer" },
+    { "from": "sequencer", "to": "oplog" },
+    { "from": "sequencer", "to": "permission" }
+  ]
+}

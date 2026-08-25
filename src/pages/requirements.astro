@@ -1,6 +1,8 @@
 ---
 import AppShell from "../layouts/AppShell.astro";
+import OverviewDiagram from "../components/OverviewDiagram";
 import { withBase } from "../lib/url";
+import overviewDiagram from "../data/diagrams/high-level-design.json";
 ---
 
 <AppShell title="Requirements" description="Functional requirements, non-functional requirements, and data flow for designing Google Docs.">
@@ -77,9 +79,7 @@ import { withBase } from "../lib/url";
       satisfy them, wired directly to the endpoints above — not a generic
       "backend" box.
     </p>
-    <pre><code>Client ⇄ WebSocket ⇄ Sync Server ⇄ Pub/Sub topic(doc_id) ⇄ Sequencer ──▶ Op Log / Snapshots
-                                                                 │
-                                                          Permission Service (gate)</code></pre>
+    <OverviewDiagram client:visible config={overviewDiagram} accent="var(--color-accent-mint)" accentGlow="var(--glow-mint)" />
 
     <h3>1. Concurrent Editing — <code>POST /docs/{"{"}doc_id{"}"}/ops</code></h3>
     <p>
