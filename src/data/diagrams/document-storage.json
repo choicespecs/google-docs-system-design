@@ -1,0 +1,39 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "load", "label": "Load Request", "x": 110, "y": 110, "description": "A client opens the document and needs its current content." },
+      { "id": "ops", "label": "doc_ops (rev 0..N)", "x": 350, "y": 110, "description": "Every operation ever accepted for this document, in order." },
+      { "id": "replay", "label": "Replay All", "x": 590, "y": 110, "description": "Apply every operation from revision 0 forward before returning anything." }
+    ],
+    "edges": [
+      { "from": "load", "to": "ops" },
+      { "from": "ops", "to": "replay" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "job", "label": "Compaction Job", "x": 110, "y": 55, "description": "Triggered every N ops since the last snapshot, or on a time interval." },
+      { "id": "snapshot", "label": "Snapshot @ rev K", "x": 350, "y": 55, "description": "Full content written to object storage as of revision K." },
+      { "id": "tail", "label": "Tail (rev K+1..N)", "x": 350, "y": 165, "description": "Only the operations since the snapshot are needed for a normal load." },
+      { "id": "load2", "label": "Load = Snapshot + Tail", "x": 590, "y": 110, "description": "Fetch the snapshot, replay the short tail, return current content." }
+    ],
+    "edges": [
+      { "from": "job", "to": "snapshot" },
+      { "from": "snapshot", "to": "load2" },
+      { "from": "tail", "to": "load2" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "docid", "label": "doc_id", "x": 90, "y": 110, "description": "The key every shard routing decision is based on." },
+      { "id": "hash", "label": "hash(doc_id)", "x": 300, "y": 110, "description": "Hashed, not sequential, so bulk-created documents don't cluster on one shard." },
+      { "id": "shard1", "label": "Shard 1: ops + snapshots", "x": 540, "y": 55, "description": "Owns this document's entire op log, snapshots, and compaction schedule." },
+      { "id": "shard2", "label": "Shard 2: ops + snapshots", "x": 540, "y": 165, "description": "A different document's data, fully isolated on its own shard." }
+    ],
+    "edges": [
+      { "from": "docid", "to": "hash" },
+      { "from": "hash", "to": "shard1" },
+      { "from": "hash", "to": "shard2" }
+    ]
+  }
+}

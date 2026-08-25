@@ -1,0 +1,41 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "move", "label": "Cursor Move", "x": 110, "y": 110, "description": "User moves their cursor or changes their selection." },
+      { "id": "seq", "label": "Sequencer", "x": 350, "y": 110, "description": "The same ordering path real edits go through." },
+      { "id": "log", "label": "doc_ops Row", "x": 590, "y": 110, "description": "A cursor move now permanently occupies a row meant for real edit history." }
+    ],
+    "edges": [
+      { "from": "move", "to": "seq" },
+      { "from": "seq", "to": "log" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "msg", "label": "Presence Message", "x": 90, "y": 110, "description": "Sent over the same socket as edits, but as a distinct message type." },
+      { "id": "redis", "label": "In-Memory Store (TTL)", "x": 320, "y": 55, "description": "Holds each client's latest cursor/selection; expires automatically if no heartbeat arrives." },
+      { "id": "topic", "label": "presence:{doc_id} Topic", "x": 320, "y": 165, "description": "A pub/sub topic separate from the edit-operation topic." },
+      { "id": "peers", "label": "Other Subscribers", "x": 560, "y": 110, "description": "Every other client currently viewing this document." }
+    ],
+    "edges": [
+      { "from": "msg", "to": "redis" },
+      { "from": "msg", "to": "topic" },
+      { "from": "topic", "to": "peers" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "raw", "label": "Raw Input Events", "x": 90, "y": 110, "description": "Every pixel of mouse movement, far more than is useful to broadcast." },
+      { "id": "throttle", "label": "Client-Side Throttle", "x": 320, "y": 55, "description": "Coalesces rapid movement into a fixed update rate, e.g. 10/second." },
+      { "id": "count", "label": "Viewer Count Check", "x": 320, "y": 165, "description": "Checks whether collaborator count exceeds the individual-cursor rendering threshold." },
+      { "id": "cursors", "label": "Render Individual Cursors", "x": 560, "y": 55, "description": "Below the threshold — each collaborator's cursor is shown live." },
+      { "id": "aggregate", "label": "\"12 others viewing\"", "x": 560, "y": 165, "description": "Above the threshold — individual cursors are collapsed into a single count." }
+    ],
+    "edges": [
+      { "from": "raw", "to": "throttle" },
+      { "from": "throttle", "to": "count" },
+      { "from": "count", "to": "cursors" },
+      { "from": "count", "to": "aggregate" }
+    ]
+  }
+}

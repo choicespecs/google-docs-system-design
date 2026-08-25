@@ -1,0 +1,41 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "open", "label": "Open Request", "x": 110, "y": 110, "description": "A user attempts to open the document." },
+      { "id": "list", "label": "Flat Allow-List", "x": 350, "y": 110, "description": "A plain list of user IDs on the document, with no role distinction." },
+      { "id": "result", "label": "Full Access or Denied", "x": 590, "y": 110, "description": "Binary outcome — no view-only or comment-only option." }
+    ],
+    "edges": [
+      { "from": "open", "to": "list" },
+      { "from": "list", "to": "result" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "attempt", "label": "Access Attempt", "x": 90, "y": 110, "description": "A user, a link, or a domain-matched user requesting access." },
+      { "id": "resolve", "label": "Resolve Principal", "x": 320, "y": 55, "description": "user_id, the user's verified domain, or a presented link token." },
+      { "id": "acl", "label": "doc_permissions Rows", "x": 320, "y": 165, "description": "Role-based ACL rows for all three principal types." },
+      { "id": "role", "label": "Highest Applicable Role", "x": 560, "y": 110, "description": "Takes the maximum role across every matching row." }
+    ],
+    "edges": [
+      { "from": "attempt", "to": "resolve" },
+      { "from": "resolve", "to": "acl" },
+      { "from": "acl", "to": "role" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "check", "label": "Hot-Path Check", "x": 90, "y": 110, "description": "Runs in front of every operation, connection, and comment." },
+      { "id": "cache", "label": "Cache Hit?", "x": 320, "y": 55, "description": "In-memory cache for (user_id, doc_id) resolved role." },
+      { "id": "query", "label": "Query + Populate Cache", "x": 550, "y": 55, "description": "On a miss, reads doc_permissions and caches the result." },
+      { "id": "revoke", "label": "ACL Row Changes", "x": 320, "y": 165, "description": "An owner revokes or changes someone's role mid-session." },
+      { "id": "invalidate", "label": "Explicit Invalidation", "x": 550, "y": 165, "description": "Immediately clears the cached entry — no reliance on TTL expiry alone." }
+    ],
+    "edges": [
+      { "from": "check", "to": "cache" },
+      { "from": "cache", "to": "query" },
+      { "from": "revoke", "to": "invalidate" },
+      { "from": "invalidate", "to": "cache" }
+    ]
+  }
+}

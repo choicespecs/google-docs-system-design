@@ -1,0 +1,44 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "clienta", "label": "Client A Edit", "x": 110, "y": 55, "description": "User A types, producing a full new document blob." },
+      { "id": "clientb", "label": "Client B Edit", "x": 110, "y": 165, "description": "User B types concurrently, producing their own full new blob." },
+      { "id": "blob", "label": "Shared Doc Blob", "x": 400, "y": 110, "description": "Whichever PUT lands last overwrites the other — the loser's edit is silently gone." }
+    ],
+    "edges": [
+      { "from": "clienta", "to": "blob" },
+      { "from": "clientb", "to": "blob" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "clienta", "label": "Client A Op (rev 10)", "x": 90, "y": 55, "description": "insert(\"!\", at: 5) generated against revision 10." },
+      { "id": "clientb", "label": "Client B Op (rev 10)", "x": 90, "y": 165, "description": "insert(\"?\", at: 5) generated concurrently against the same revision 10." },
+      { "id": "sequencer", "label": "Per-Doc Sequencer", "x": 330, "y": 110, "description": "Single ordered process per document; applies ops one at a time and owns the revision counter." },
+      { "id": "transform", "label": "Transform Function", "x": 550, "y": 55, "description": "Adjusts a stale operation's position against whatever already landed at a newer revision." },
+      { "id": "log", "label": "Append to Op Log", "x": 550, "y": 165, "description": "The transformed, now-unambiguous operation is appended at the next revision number." }
+    ],
+    "edges": [
+      { "from": "clienta", "to": "sequencer" },
+      { "from": "clientb", "to": "sequencer" },
+      { "from": "sequencer", "to": "transform" },
+      { "from": "transform", "to": "log" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "replicaa", "label": "Replica A", "x": 90, "y": 55, "description": "Holds its own copy of the RGA; can apply operations without contacting a server." },
+      { "id": "replicab", "label": "Replica B", "x": 90, "y": 165, "description": "Independent replica, possibly offline, generating operations against its own local state." },
+      { "id": "ids", "label": "Unique Element IDs", "x": 320, "y": 110, "description": "Every character carries a (clientId, logicalClock) ID; inserts anchor to an existing ID, not a numeric index." },
+      { "id": "tombstone", "label": "Tombstones", "x": 550, "y": 55, "description": "Deleted characters are marked dead, not removed, so concurrent inserts can still anchor to them." },
+      { "id": "converge", "label": "Deterministic Merge", "x": 550, "y": 165, "description": "Any replica that has seen the same operation set converges to the same document, in any arrival order." }
+    ],
+    "edges": [
+      { "from": "replicaa", "to": "ids" },
+      { "from": "replicab", "to": "ids" },
+      { "from": "ids", "to": "tombstone" },
+      { "from": "ids", "to": "converge" },
+      { "from": "tombstone", "to": "converge" }
+    ]
+  }
+}

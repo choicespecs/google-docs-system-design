@@ -1,0 +1,42 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "client", "label": "Client Timer", "x": 110, "y": 110, "description": "Fires every few seconds regardless of whether anything actually changed." },
+      { "id": "poll", "label": "GET ops?since=rev", "x": 350, "y": 110, "description": "Asks the server for anything new since the client's last known revision." },
+      { "id": "apply", "label": "Apply Results", "x": 570, "y": 110, "description": "Usually empty — most polls against a quiet document find nothing." }
+    ],
+    "edges": [
+      { "from": "client", "to": "poll" },
+      { "from": "poll", "to": "apply" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "sequencer", "label": "Sequencer Accepts Op", "x": 90, "y": 110, "description": "An operation is accepted at the next revision number for this document." },
+      { "id": "topic", "label": "Pub/Sub Topic doc:{id}", "x": 320, "y": 110, "description": "The accepted operation is published once, regardless of how many servers hold viewers." },
+      { "id": "nodea", "label": "Server Node A", "x": 550, "y": 55, "description": "Subscribed because it holds at least one live connection for this document." },
+      { "id": "nodeb", "label": "Server Node B", "x": 550, "y": 165, "description": "A different node, holding a different subset of this document's open sockets." }
+    ],
+    "edges": [
+      { "from": "sequencer", "to": "topic" },
+      { "from": "topic", "to": "nodea" },
+      { "from": "topic", "to": "nodeb" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "gap", "label": "Client Detects Gap", "x": 90, "y": 55, "description": "Received revision N then N+2 with no N+1 in between." },
+      { "id": "fallback", "label": "GET ops?since=N", "x": 320, "y": 55, "description": "Falls back to the durable log to backfill exactly what was missed." },
+      { "id": "resume", "label": "Resume Live Push", "x": 550, "y": 55, "description": "Once caught up, the client returns to the live socket for new operations." },
+      { "id": "restart", "label": "Server Node Restarts", "x": 90, "y": 165, "description": "Every connection that node was holding drops at the same instant." },
+      { "id": "backoff", "label": "Jittered Backoff", "x": 320, "y": 165, "description": "Each client waits a randomized delay before reconnecting." },
+      { "id": "ramp", "label": "Reconnect Ramp", "x": 550, "y": 165, "description": "Reconnections spread over time instead of arriving as a simultaneous spike." }
+    ],
+    "edges": [
+      { "from": "gap", "to": "fallback" },
+      { "from": "fallback", "to": "resume" },
+      { "from": "restart", "to": "backoff" },
+      { "from": "backoff", "to": "ramp" }
+    ]
+  }
+}

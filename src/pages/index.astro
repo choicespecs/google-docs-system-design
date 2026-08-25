@@ -1,0 +1,459 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+import { getCollection } from "astro:content";
+import { CATEGORY_META, type Category } from "../lib/categories";
+import { withBase } from "../lib/url";
+
+const subsystems = await getCollection("subsystems");
+
+const grouped = (Object.keys(CATEGORY_META) as Category[]).map((category) => ({
+  category,
+  meta: CATEGORY_META[category],
+  items: subsystems
+    .filter((s) => s.data.category === category)
+    .sort((a, b) => a.data.order - b.data.order),
+}));
+
+const core = [
+  {
+    method: "POST",
+    path: "/docs/{doc_id}/ops",
+    subsystem: "editing-model",
+    subsystemLabel: "Editing Model — Operational Transformation vs. CRDTs",
+    why: "The write path, and the idea everything else depends on. An edit is an operation, not a new copy of the document — that's what makes concurrent editing a solvable ordering problem instead of data corruption.",
+  },
+  {
+    method: "PUT",
+    path: "/docs/{doc_id}/stream",
+    subsystem: "real-time-sync",
+    subsystemLabel: "Real-Time Sync — Broadcasting Edits to Every Open Client",
+    why: "The loop that turns one accepted operation into every other open tab converging on the same text — accept, transform, broadcast, apply.",
+  },
+];
+
+const later = [
+  { label: "Storage & snapshotting", path: "GET /docs/{doc_id}", subsystem: "document-storage", subsystemLabel: "Document Storage — Op Log, Snapshots & the Source of Truth" },
+  { label: "Presence & cursors", path: "WS /docs/{doc_id}/stream (presence)", subsystem: "presence-service", subsystemLabel: "Presence & Live Collaboration — Cursors, Selections & Who's Here" },
+  { label: "Comments & suggestions", path: "POST /docs/{doc_id}/comments", subsystem: "comments-suggestions", subsystemLabel: "Comments & Suggested Edits" },
+  { label: "Sharing & permissions", path: "GET /docs/{doc_id}/permissions/check", subsystem: "sharing-permissions", subsystemLabel: "Sharing, Permissions & Access Control" },
+];
+
+const outOfScope = [
+  "Rich media embedding and rendering (images, tables, drawings) — a document-model and rendering-pipeline concern, not the collaborative editing engine.",
+  "Offline-first native mobile editing beyond the base OT reconciliation — a client-architecture concern layered on top of the sync protocol this guide covers.",
+  "Spreadsheet or slides-specific cell and shape data models — this guide is scoped to the shared rich-text document, not Sheets or Slides internals.",
+  "Full-text search across a user's entire Drive — a separate indexing system, not part of one document's collaborative editing.",
+];
+
+const priorities = [
+  {
+    label: "Never lose or silently drop a keystroke",
+    detail: "Whatever else it does, the system's entire value proposition depends on this — it's why concurrent edits are transformed and reconciled instead of one silently overwriting the other.",
+  },
+  {
+    label: "Convergence over strict real-time ordering",
+    detail: "Every client must end up with byte-for-byte identical document state, even if they briefly see edits applied in a slightly different order along the way — this is why Editing Model centers on a transform function, not a global lock.",
+  },
+  {
+    label: "Instant local echo over waiting for the network",
+    detail: "A user's own keystrokes have to render on their screen immediately, with the round trip to the server and back happening invisibly in the background — this is why the editing model is designed to apply locally first and reconcile after.",
+  },
+];
+---
+
+<AppShell title="Home">
+  <header class="intro">
+    <h1>Google Docs System Design</h1>
+    <p>
+      An interview-scoped walkthrough of how a real-time collaborative
+      document editor works — each subsystem built up from the naive
+      first-pass answer to the scaled, production-shaped version, the way
+      you'd actually talk through it in a room.
+    </p>
+  </header>
+
+  <section class="scope">
+    <p class="eyebrow">Minute one — before any subsystem</p>
+    <h2>Scoping "Design Google Docs"</h2>
+    <p class="lede">
+      "Collaborative editing" spans the conflict-resolution model, a
+      real-time transport, durable storage, presence, comments, and
+      sharing — far too much for one session. An interview goes better
+      with two: "I'll start here — represent every keystroke as an
+      operation, transform concurrent operations against each other so
+      nothing is silently lost, and broadcast accepted operations to every
+      other open client in real time. That's the whole pipeline in
+      miniature. I'll name what's missing and expand into it once we've
+      nailed this."
+    </p>
+
+    <h3 class="section-label">The core — say this first</h3>
+    <ol class="endpoints">
+      {
+        core.map((ep) => (
+          <li>
+            <div class="endpoint-head">
+              <span class={`method ${ep.method === "PUT" ? "get" : "index"}`}>{ep.method}</span>
+              <code class="path">{ep.path}</code>
+            </div>
+            <p class="why">
+              {ep.why}{" "}
+              <a href={withBase(`/subsystems/${ep.subsystem}`)} class="jump">
+                {ep.subsystemLabel} →
+              </a>
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <h3 class="section-label">Expand on later</h3>
+    <p class="later-intro">
+      Named up front so the interviewer knows you know they exist — detailed
+      only once the core holds up, or if they ask. Each one is a real
+      subsystem in this guide.
+    </p>
+    <ul class="later-list">
+      {
+        later.map((item) => (
+          <li>
+            <span class="later-label">{item.label}</span>
+            <code class="later-path">{item.path}</code>
+            <a href={withBase(`/subsystems/${item.subsystem}`)} class="jump">
+              {item.subsystemLabel} →
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="scope-secondary">
+      <div class="scope-box">
+        <h3 class="section-label">Explicitly out of scope</h3>
+        <ul>
+          {outOfScope.map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+      <div class="scope-box">
+        <h3 class="section-label">Non-functional priorities</h3>
+        <ul class="priorities">
+          {
+            priorities.map((p) => (
+              <li>
+                <strong>{p.label}.</strong> {p.detail}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <p class="vocalize">
+      <strong>How to open with this out loud:</strong> name the two core
+      pieces of the pipeline before drawing a single box, say why each one
+      earns its place, then rattle off the "expand on later" list in one
+      breath — that's what signals you're scoping the problem deliberately,
+      not stalling because you don't know where to start.
+    </p>
+  </section>
+
+  {
+    grouped.map(({ category, meta, items }) => (
+      <section class="category">
+        <h2 style={`color: ${meta.color}`}>{meta.label}</h2>
+        {items.length > 0 ? (
+          <div class="grid">
+            {items.map((item) => (
+              <a href={withBase(`/subsystems/${item.id}`)} class="card" style={`--accent: ${meta.color}; --accent-glow: ${meta.glow};`}>
+                <span class="card-bar" />
+                <h3>{item.data.title}</h3>
+                <p>{item.data.teaser}</p>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p class="empty">// not yet documented</p>
+        )}
+      </section>
+    ))
+  }
+</AppShell>
+
+<style>
+  .intro {
+    margin-bottom: var(--space-7);
+    max-width: 640px;
+  }
+
+  .intro h1 {
+    font-size: var(--text-2xl);
+    margin-bottom: var(--space-3);
+  }
+
+  .intro p {
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
+  }
+
+  .scope {
+    margin-bottom: var(--space-8);
+    padding: var(--space-6);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent-mint);
+    text-shadow: 0 0 8px var(--glow-mint);
+    margin-bottom: var(--space-2);
+  }
+
+  .scope h2 {
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-3);
+  }
+
+  .lede {
+    color: var(--color-text-muted);
+    max-width: 720px;
+    margin-bottom: var(--space-6);
+  }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: var(--space-3);
+  }
+
+  .endpoints {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .endpoints li {
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .endpoint-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+
+  .method {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    border: 1px solid currentColor;
+  }
+
+  .method.get {
+    color: var(--color-accent-mint);
+    background: color-mix(in srgb, var(--color-accent-mint) 12%, transparent);
+  }
+
+  .method.index {
+    color: var(--color-accent-pink);
+    background: color-mix(in srgb, var(--color-accent-pink) 12%, transparent);
+  }
+
+  .path {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+  }
+
+  .why {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .jump {
+    color: var(--color-accent-mint);
+    white-space: nowrap;
+  }
+
+  .jump:hover {
+    text-decoration: underline;
+  }
+
+  .later-intro {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    max-width: 640px;
+    margin-bottom: var(--space-3);
+  }
+
+  .later-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .later-list li {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-1);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+  }
+
+  .later-label {
+    color: var(--color-text);
+    font-weight: 500;
+    flex: 0 0 auto;
+    min-width: 130px;
+  }
+
+  .later-path {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    flex: 1;
+  }
+
+  .scope-secondary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+    margin-bottom: var(--space-6);
+  }
+
+  .scope-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .scope-box li {
+    position: relative;
+    padding-left: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .scope-box li::before {
+    content: "›";
+    position: absolute;
+    left: 0;
+    color: var(--color-accent-pink);
+  }
+
+  .priorities li::before {
+    color: var(--color-accent-amber);
+  }
+
+  .scope-box li strong {
+    color: var(--color-text);
+  }
+
+  .vocalize {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-5);
+  }
+
+  .vocalize strong {
+    color: var(--color-text);
+  }
+
+  @media (max-width: 700px) {
+    .scope {
+      padding: var(--space-4);
+    }
+
+    .scope-secondary {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .category {
+    margin-bottom: var(--space-7);
+  }
+
+  .category h2 {
+    font-size: var(--text-sm);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-4);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .card {
+    position: relative;
+    display: block;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    box-shadow: var(--shadow-card);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+    overflow: hidden;
+  }
+
+  .card-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent);
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 0 16px var(--accent-glow), var(--shadow-card);
+  }
+
+  .card h3 {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-2);
+  }
+
+  .card p {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .empty {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+  }
+</style>

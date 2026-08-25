@@ -1,0 +1,41 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "create", "label": "Create Comment", "x": 110, "y": 110, "description": "User attaches a comment to a specific piece of text." },
+      { "id": "fixed", "label": "Fixed Index Stored", "x": 350, "y": 110, "description": "Stores anchorIndex: 340 with no plan for future edits." },
+      { "id": "drift", "label": "Later Render (Drifted)", "x": 590, "y": 110, "description": "Any edit before index 340 silently moves the highlight onto the wrong text." }
+    ],
+    "edges": [
+      { "from": "create", "to": "fixed" },
+      { "from": "fixed", "to": "drift" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "op", "label": "Operation Accepted", "x": 110, "y": 110, "description": "Any real edit, applied by the sequencer as usual." },
+      { "id": "transform", "label": "Transform Live Anchors", "x": 350, "y": 55, "description": "The same transform function used for concurrent edits, applied to every open comment anchor." },
+      { "id": "anchor", "label": "Anchor Repositioned", "x": 590, "y": 55, "description": "The comment stays correctly attached to its original text." },
+      { "id": "collapse", "label": "Anchor Collapses to Point", "x": 590, "y": 165, "description": "If a delete fully removes the anchored text, the anchor collapses rather than jumping elsewhere." }
+    ],
+    "edges": [
+      { "from": "op", "to": "transform" },
+      { "from": "transform", "to": "anchor" },
+      { "from": "transform", "to": "collapse" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "suggest", "label": "Suggested Op", "x": 90, "y": 110, "description": "Submitted through the identical pipeline as a real edit." },
+      { "id": "pipeline", "label": "Same Transform Pipeline", "x": 320, "y": 55, "description": "Gets a baseRevision, gets transformed against concurrent edits, gets a revision number." },
+      { "id": "pending", "label": "Stored status=pending", "x": 320, "y": 165, "description": "Rendered as a proposed change, not merged into visible content." },
+      { "id": "accept", "label": "Accept -> flip status", "x": 560, "y": 55, "description": "An instant metadata change; the op now renders as normal content." },
+      { "id": "reject", "label": "Reject -> discard", "x": 560, "y": 165, "description": "Excluded from rendered content; the real document was never mutated." }
+    ],
+    "edges": [
+      { "from": "suggest", "to": "pipeline" },
+      { "from": "pipeline", "to": "pending" },
+      { "from": "pending", "to": "accept" },
+      { "from": "pending", "to": "reject" }
+    ]
+  }
+}
